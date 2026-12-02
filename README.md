@@ -2,7 +2,7 @@
 
 **See the flow. Measure the physics.** A local 2D wind tunnel laboratory with live flow fields, surface pressure integration, numerical health checks and resumable solver checkpoints.
 
-[Open the laboratory](https://aariv.me/spectralflow/). All browser assets are local. There are no runtime dependencies, build steps, accounts or network requests. Open `index.html` directly from disk or publish the directory on a static host.
+[Open the laboratory](https://aariv.xyz/spectralflow/). All browser assets are local. There are no runtime dependencies, build steps, accounts or network requests. Open `index.html` directly from disk or publish the directory on a static host.
 
 ## Four experiments to try immediately
 
