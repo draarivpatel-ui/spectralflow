@@ -32,6 +32,14 @@
 </header>
 
 <main id="workbench" tabindex="-1">
+  <section class="judge-bar" aria-labelledby="judgeProblem">
+    <p id="judgeProblem" class="judge-problem">Real wind tunnels are costly and scarce, so few students ever watch lift, drag and separation form; SpectralFlow runs a real numerical wind tunnel in your browser, where you can see the flow, measure the forces and check the numbers yourself, entirely on your device.</p>
+    <div class="judge-actions no-print">
+      <button type="button" id="judgeDemoBtn" class="btn btn-primary" aria-pressed="false">Run 30s Judge Demo</button>
+      <span id="judgeDemoProgress" class="judge-progress" aria-hidden="true" hidden><span id="judgeDemoFill" class="judge-progress-fill"></span></span>
+      <span id="judgeDemoStatus" class="judge-status" role="status" aria-live="polite">Three live experiments in 30 seconds: lift on a wing, the wake behind a cylinder, flow through a channel throat.</span>
+    </div>
+  </section>
   <nav class="showcase" aria-label="One-click wind tunnel experiments">
     <div class="showcase-heading"><strong>Start with a five-second experiment</strong><span>Real solver states. Live numerical checks.</span></div>
     <button type="button" class="scenario" data-scenario="symmetric"><span>01 / Control experiment</span><strong>Test symmetry</strong><small>NACA 0012 at zero incidence.</small></button>
@@ -151,6 +159,7 @@
       <div class="canvas-wrap">
         <canvas id="flowCanvas" width="880" height="368" role="img" tabindex="0" aria-describedby="probeHelp" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Escape" aria-label="Live lattice Boltzmann wind tunnel test section around the selected obstacle. Data tables below provide the numerical readings.">Your browser does not support HTML5 canvas. Refer to the tabular data below.</canvas>
         <div id="fieldTooltip" class="field-tooltip" role="status" aria-live="off" hidden></div>
+        <div id="judgeDemoOverlay" class="judge-overlay" aria-hidden="true" hidden></div>
       </div>
     </div>
 

@@ -52,7 +52,9 @@
     liveStatus: $('liveStatus'), solverStatus: $('solverStatus'), scenarioStatus: $('scenarioStatus'),
     errorStatus: $('errorStatus'), probeReadout: $('probeReadout'), pinProbe: $('pinProbe'),
     importBtn: $('importBtn'), snapshotInput: $('snapshotInput'), fieldCsvBtn: $('fieldCsvBtn'),
-    keysToggle: $('keysToggle'), probeHelp: $('probeHelp')
+    keysToggle: $('keysToggle'), probeHelp: $('probeHelp'),
+    judgeDemoBtn: $('judgeDemoBtn'), judgeDemoStatus: $('judgeDemoStatus'),
+    judgeDemoFill: $('judgeDemoFill'), judgeDemoOverlay: $('judgeDemoOverlay'), judgeDemoProgress: $('judgeDemoProgress')
   };
 
   var app = {
@@ -80,6 +82,9 @@
   app.probe = { i: Math.round(NX * 0.6), j: Math.floor(NY / 2) };
   app.probePinned = false;
   app.keys = true;
+  app.demo = null;
+  app.demoLoading = false;
+  app.demoEnding = false;
 
   /* ---------------- Color helpers ---------------- */
 
@@ -251,6 +256,7 @@
   function reportError(message) { ui.errorStatus.textContent = message; ui.errorStatus.hidden = false; announce(message); }
 
   function loadScenario(id) {
+    if (app.demo && !app.demoLoading) endJudgeDemo('Demo ended: you chose your own experiment. The tunnel keeps running it.');
     var scenario = SF.getScenario(id);
     ui.obstacleKind.value = scenario.obstacle;
     ui.angleRange.value = scenario.angleDeg;
@@ -1223,6 +1229,7 @@
 
   function frame() {
     app.raf = null;
+    tickJudgeDemo();
     if (!app.running || !app.diag) return;
     var tables = false;
     try {
@@ -1245,6 +1252,7 @@
       ui.runToggle.textContent = 'Resume tunnel';
       ui.runToggle.setAttribute('aria-pressed', 'false');
       reportError('Simulation stopped: ' + (err && err.message ? err.message : 'solver error'));
+      if (app.demo) endJudgeDemo('Demo ended early: the solver stopped. ' + ui.errorStatus.textContent);
     }
     if (app.running) scheduleFrame();
     else if (!tables) renderTables();
@@ -1256,6 +1264,7 @@
     ui.runToggle.setAttribute('aria-pressed', on ? 'true' : 'false');
     announce(on ? 'Simulation running.' : 'Simulation paused.');
     if (!on && app.raf != null) { cancelAnimationFrame(app.raf); app.raf = null; }
+    if (!on && app.demo && !app.demoEnding) endJudgeDemo('Demo ended: the tunnel was paused. Press Run 30s Judge Demo to start again.');
     if (on) scheduleFrame();
   }
 
@@ -1378,6 +1387,98 @@
     applyTheme('dark');
   }
 
+  /* ---------------- Judge demo ---------------- */
+
+  var DEMO_SECONDS = 30;
+  var DEMO_STAGES = [
+    { at: 0, scenario: 'lift', reading: function (d) {
+      return 'mean lift ' + fmtSigned(d.meanCl) + ', mean drag ' + fmtSigned(d.meanCd);
+    } },
+    { at: 10, scenario: 'wake', reading: function (d) {
+      var st = d.strouhal;
+      return 'mean drag ' + fmtSigned(d.meanCd) + (st && st.available
+        ? ', Strouhal ' + st.strouhal.toFixed(3) + ' from ' + st.cycles + (st.cycles === 1 ? ' cycle' : ' cycles')
+        : ', no periodic shedding detected');
+    } },
+    { at: 20, scenario: 'venturi', reading: function (d, state) {
+      return 'peak speed ' + (state.u0 > 0 ? (d.maxSpeed / state.u0).toFixed(2) : '--') + ' times the inlet speed';
+    } }
+  ];
+
+  function demoClock() {
+    return globalThis.performance && typeof globalThis.performance.now === 'function' ? globalThis.performance.now() : Date.now();
+  }
+
+  /* The status element is itself a polite live region, so it is not echoed
+     into the page-wide status to avoid reading each update twice. */
+  function setJudgeDemoStatus(text) {
+    ui.judgeDemoStatus.textContent = text;
+  }
+
+  /* Driven from the animation loop on wall-clock time, so the demo keeps its
+     30 second length at any frame rate and resumes at the right stage after the
+     tab was hidden. Every stage calls loadScenario, the same path the preset
+     buttons use, and every reading comes from the running solver. */
+  function tickJudgeDemo() {
+    var demo = app.demo;
+    if (!demo) return;
+    var elapsed = (demoClock() - demo.started) / 1000;
+    if (elapsed >= DEMO_SECONDS) return completeJudgeDemo();
+    var stage = 0;
+    for (var k = 1; k < DEMO_STAGES.length; k++) if (elapsed >= DEMO_STAGES[k].at) stage = k;
+    if (stage !== demo.stage) {
+      if (demo.stage >= 0) demo.readings.push(demoReading(demo.stage));
+      demo.stage = stage;
+      demo.left = -1;
+      app.demoLoading = true;
+      try { loadScenario(DEMO_STAGES[stage].scenario); } finally { app.demoLoading = false; }
+      if (!app.demo) return;
+      setJudgeDemoStatus('Judge demo ' + (stage + 1) + ' of ' + DEMO_STAGES.length + ': ' + SF.getScenario(DEMO_STAGES[stage].scenario).label + '.');
+    }
+    ui.judgeDemoFill.style.width = Math.min(100, (elapsed / DEMO_SECONDS) * 100).toFixed(1) + '%';
+    var left = Math.ceil(DEMO_SECONDS - elapsed);
+    if (left !== demo.left) {
+      demo.left = left;
+      ui.judgeDemoOverlay.textContent = (stage + 1) + '/' + DEMO_STAGES.length + ' ' + SF.getScenario(DEMO_STAGES[stage].scenario).label + ' \u00b7 ' + left + ' s left';
+    }
+  }
+
+  function demoReading(stage) {
+    var d = app.diag;
+    var text = SF.getScenario(DEMO_STAGES[stage].scenario).label + ': ';
+    return text + (d ? DEMO_STAGES[stage].reading(d, app.state) : 'no readings') + '.';
+  }
+
+  function startJudgeDemo() {
+    var viewport = Number(globalThis.innerHeight) || 0;
+    var box = ui.canvas.getBoundingClientRect();
+    app.demo = { started: demoClock(), stage: -1, left: -1, readings: [] };
+    ui.judgeDemoBtn.textContent = 'Stop demo';
+    ui.judgeDemoBtn.setAttribute('aria-pressed', 'true');
+    ui.judgeDemoProgress.hidden = false;
+    ui.judgeDemoOverlay.hidden = false;
+    tickJudgeDemo();
+    if (viewport && (box.top < 0 || box.bottom > viewport)) ui.canvas.scrollIntoView({ block: 'center' });
+  }
+
+  function completeJudgeDemo() {
+    var readings = app.demo.readings;
+    readings.push(demoReading(app.demo.stage));
+    app.demoEnding = true;
+    try { setRunning(false); } finally { app.demoEnding = false; }
+    endJudgeDemo('Demo complete: three live experiments in 30 seconds. ' + readings.join(' ') + ' Resume the tunnel to keep exploring.');
+  }
+
+  function endJudgeDemo(message) {
+    app.demo = null;
+    ui.judgeDemoBtn.textContent = 'Run 30s Judge Demo';
+    ui.judgeDemoBtn.setAttribute('aria-pressed', 'false');
+    ui.judgeDemoFill.style.width = '0%';
+    ui.judgeDemoProgress.hidden = true;
+    ui.judgeDemoOverlay.hidden = true;
+    setJudgeDemoStatus(message);
+  }
+
   /* ---------------- Event wiring ---------------- */
 
   function setField(field) {
@@ -1413,6 +1514,7 @@
     });
 
     ui.obstacleKind.addEventListener('change', function () {
+      if (app.demo) endJudgeDemo('Demo ended: you set your own experiment.');
       app.scenario = ''; ui.scenarioStatus.textContent = 'Custom experiment';
       updateControlLabels();
       rebuild(true);
@@ -1427,10 +1529,14 @@
     var ranges = [ui.angleRange, ui.speedRange, ui.viscosityRange, ui.chordRange];
     ranges.forEach(function (r) {
       r.addEventListener('input', updateControlLabels);
-      r.addEventListener('change', function () { app.scenario = ''; ui.scenarioStatus.textContent = 'Custom experiment'; rebuild(true); });
+      r.addEventListener('change', function () { if (app.demo) endJudgeDemo('Demo ended: you set your own experiment.'); app.scenario = ''; ui.scenarioStatus.textContent = 'Custom experiment'; rebuild(true); });
     });
 
     ui.runToggle.addEventListener('click', function () { setRunning(!app.running); });
+    ui.judgeDemoBtn.addEventListener('click', function () {
+      if (app.demo) endJudgeDemo('Demo stopped. The current experiment keeps running until you pause the tunnel.');
+      else startJudgeDemo();
+    });
     ui.stepBtn.addEventListener('click', function () {
       setRunning(false);
       try {

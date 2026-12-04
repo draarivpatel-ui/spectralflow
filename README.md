@@ -4,6 +4,18 @@
 
 [Open the laboratory](https://aariv.xyz/spectralflow/). All browser assets are local. There are no runtime dependencies, build steps, accounts or network requests. Open `index.html` directly from disk or publish the directory on a static host.
 
+## The problem and the 30 second demo
+
+Real wind tunnels are costly and scarce, so few students ever watch lift, drag and separation form. SpectralFlow answers with a real numerical wind tunnel that runs in the browser: press **Run 30s Judge Demo** and it runs three live solver experiments end to end (lift on a wing, the wake behind a cylinder, flow through a channel throat), then reports the lift, drag and peak speed it measured.
+
+![SpectralFlow above the fold: the one-sentence problem statement and the Run 30s Judge Demo button](docs/judge-demo-start.png)
+
+![SpectralFlow during the judge demo: vorticity in the wake of a cylinder, with the live stage caption on the flow field](docs/judge-demo-wake.png)
+
+![SpectralFlow after the judge demo: the solver's measured lift, drag and peak speed in the summary line](docs/judge-demo-complete.png)
+
+Social preview image (1200 by 630): [`docs/og-preview.png`](docs/og-preview.png). The page keeps its strict no-external-reference policy, so `index.html` does not reference it; use `https://aariv.xyz/spectralflow/docs/og-preview.png` as the image URL on Devpost or social platforms.
+
 ## Demo, video and screenshots
 
 - Canonical live demo: [https://aariv.xyz/spectralflow/](https://aariv.xyz/spectralflow/)
@@ -80,7 +92,7 @@ Node.js 22 or newer:
 node --test --test-reporter=spec test.js regression-test.js ui-test.js revamp-test.js audit-test.js spectral-test.js
 ```
 
-**413 tests passed, 0 failed, 0 skipped:** 67 base engine checks, 29 numerical/export regressions, 20 DOM/controller checks, 17 revamp/adversarial regressions, 73 Wave 3 audit checks (SHA-256 checkpoint integrity, conservation stencils, fail-closed clamps, NACA invariants, obstacle symmetry, Strouhal edges, adversarial checkpoint defenses, WCAG 2.1.4 shortcut toggle, CSP and injection fences) and 207 spectral-lab checks (FFT/DFT agreement, Parseval conservation at every size, published window constants, sidelobe ordering, dual-tone resolution, uncertainty bound, audit digest tamper and replay forgery, bookmark codec, controller DOM checks).
+**416 tests passed, 0 failed, 0 skipped:** 67 base engine checks, 29 numerical/export regressions, 20 DOM/controller checks, 20 revamp/adversarial regressions (including three for the 30 second judge demo), 73 Wave 3 audit checks (SHA-256 checkpoint integrity, conservation stencils, fail-closed clamps, NACA invariants, obstacle symmetry, Strouhal edges, adversarial checkpoint defenses, WCAG 2.1.4 shortcut toggle, CSP and injection fences) and 207 spectral-lab checks (FFT/DFT agreement, Parseval conservation at every size, published window constants, sidelobe ordering, dual-tone resolution, uncertainty bound, audit digest tamper and replay forgery, bookmark codec, controller DOM checks).
 
 Coverage includes lattice isotropy, equilibrium mass and momentum, NACA symmetry, positive/negative incidence trends, solid and inlet boundary behavior, Venturi acceleration, bounded force history, analytic gradients, coherent repair, finite CSV schemas, strict checkpoint validation, exact resumed evolution and every showcase scenario.
 

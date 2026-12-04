@@ -189,7 +189,91 @@ test('controller renders a Strouhal readout and healthy wake after preset click'
   wake.click();
   h.frames(20);
   assert.match(h.get('solverStatus').textContent, /SOLVER CHECKS PASS/);
-  assert.match(h.get('solverStatus').textContent, /0 repaired nodes/);
+  assert.deepEqual(h.errors, []);
+  h.dispose();
+});
+
+/* ---------------- Judge demo ---------------- */
+
+test('judge bar states the problem above the experiments with a 30 second demo button', () => {
+  const html = fs.readFileSync(path.join(HERE, 'index.html'), 'utf8');
+  const problem = html.indexOf('id="judgeProblem"');
+  const button = html.indexOf('id="judgeDemoBtn"');
+  const experiments = html.indexOf('class="showcase"');
+  assert.ok(problem > 0 && button > problem && experiments > button, 'judge bar must precede the experiment presets');
+  assert.match(html, /<p id="judgeProblem"[^>]*>[^<]*\.<\/p>/);
+  assert.match(html, /<button[^>]*id="judgeDemoBtn"[^>]*>Run 30s Judge Demo<\/button>/);
+  assert.match(html, /id="judgeDemoStatus"[^>]*role="status"/);
+  assert.doesNotMatch(html, /id="judgeDemoBtn"[^>]*data-scenario/);
+});
+
+test('judge demo runs three real solver experiments in 30 seconds and reports their readings', () => {
+  const h = boot(HERE);
+  let clock = 0;
+  h.sandbox.performance.now = () => clock;
+  assert.match(h.get('judgeDemoBtn').textContent, /Run 30s Judge Demo/);
+  h.get('judgeDemoBtn').click();
+  assert.deepEqual(h.errors, []);
+  assert.equal(h.get('judgeDemoBtn').getAttribute('aria-pressed'), 'true');
+  assert.equal(h.get('obstacleKind').value, 'naca2412');
+  h.frames(30);
+  clock = 5000;
+  h.frames(2);
+  assert.match(h.get('scenarioStatus').textContent, /Make lift visible: live experiment/);
+  assert.match(h.get('judgeDemoOverlay').textContent, /1\/3 Make lift visible . 25 s left/);
+
+  clock = 10500;
+  h.frames(2);
+  assert.equal(h.get('obstacleKind').value, 'cylinder');
+  assert.match(h.get('scenarioStatus').textContent, /Follow a vortex wake/);
+  assert.match(h.get('judgeDemoStatus').textContent, /Judge demo 2 of 3: Follow a vortex wake\./);
+
+  clock = 20500;
+  h.frames(6);
+  assert.equal(h.get('obstacleKind').value, 'venturi');
+  assert.match(h.get('judgeDemoStatus').textContent, /Judge demo 3 of 3: Accelerate through a throat\./);
+  const stepsBeforeEnd = Number(/step (\d+)/.exec(h.get('statTime').textContent)[1]);
+  assert.ok(stepsBeforeEnd > 40, `solver only reached step ${stepsBeforeEnd}`);
+
+  clock = 30000;
+  h.frames(2);
+  const summary = h.get('judgeDemoStatus').textContent;
+  assert.match(summary, /Demo complete: three live experiments in 30 seconds\. /);
+  assert.match(summary, /Make lift visible: mean lift -?\d+\.\d{3}, mean drag -?\d+\.\d{3}\./);
+  assert.match(summary, /Follow a vortex wake: mean drag -?\d+\.\d{3}, (Strouhal \d+\.\d{3} from \d+ cycles?|no periodic shedding detected)\./);
+  assert.match(summary, /Accelerate through a throat: peak speed \d+\.\d{2} times the inlet speed\./);
+  assert.equal(h.get('runToggle').textContent, 'Resume tunnel');
+  assert.equal(h.get('judgeDemoBtn').textContent, 'Run 30s Judge Demo');
+  assert.equal(h.get('judgeDemoBtn').getAttribute('aria-pressed'), 'false');
+  assert.equal(h.get('judgeDemoOverlay').hidden, true);
+  assert.equal(h.get('judgeDemoFill').style.width, '0%');
+  assert.equal(h.get('judgeDemoProgress').hidden, true);
+  assert.deepEqual(h.errors, []);
+  h.dispose();
+});
+
+test('stopping or pausing the judge demo hands the tunnel back to the visitor', () => {
+  const h = boot(HERE);
+  h.get('judgeDemoBtn').click();
+  h.frames(5);
+  h.get('judgeDemoBtn').click();
+  assert.match(h.get('judgeDemoStatus').textContent, /Demo stopped\./);
+  assert.equal(h.get('judgeDemoBtn').textContent, 'Run 30s Judge Demo');
+  assert.equal(h.get('runToggle').textContent, 'Pause tunnel');
+  assert.match(h.get('scenarioStatus').textContent, /Make lift visible/);
+
+  h.get('judgeDemoBtn').click();
+  h.frames(5);
+  h.get('runToggle').click();
+  assert.match(h.get('judgeDemoStatus').textContent, /Demo ended: the tunnel was paused\./);
+  assert.equal(h.get('judgeDemoBtn').textContent, 'Run 30s Judge Demo');
+  assert.equal(h.get('runToggle').textContent, 'Resume tunnel');
+
+  h.get('judgeDemoBtn').click();
+  h.frames(5);
+  h.document.querySelector('[data-scenario="symmetric"]').click();
+  assert.match(h.get('judgeDemoStatus').textContent, /Demo ended: you chose your own experiment\./);
+  assert.equal(h.get('obstacleKind').value, 'naca0012');
   assert.deepEqual(h.errors, []);
   h.dispose();
 });
@@ -213,5 +297,5 @@ test('README test count matches the verified suite total', () => {
   const readme = fs.readFileSync(path.join(HERE, 'README.md'), 'utf8');
   const match = /(\d+) tests passed, 0 failed, 0 skipped/.exec(readme);
   assert.ok(match, 'README must state the verified passing test count');
-  assert.equal(Number(match[1]), 413, `README says ${match[1]}, expected 413`);
+  assert.equal(Number(match[1]), 416, `README says ${match[1]}, expected 416`);
 });

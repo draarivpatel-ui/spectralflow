@@ -31,7 +31,7 @@ The interface also had to avoid plausible but false evidence. Stale SVG metadata
 - A checkpoint restores every population exactly and reproduces the same next twenty solver steps.
 - Every force-trajectory point comes from recorded solver samples.
 - Checksum validation rejects forged or hand-edited checkpoint payloads.
-- The documented verification run reports 413 tests passed, 0 failed and 0 skipped.
+- The documented verification run reports 416 tests passed, 0 failed and 0 skipped.
 - The page includes keyboard probe access, a persistent shortcut toggle, print output and a strict local content security policy.
 
 ## What we learned
