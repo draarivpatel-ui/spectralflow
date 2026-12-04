@@ -735,13 +735,60 @@ test('application sources contain no HTML or code injection sinks', () => {
   assert.doesNotMatch(js, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\s*\(|new Function/);
 });
 
+/* The canonical social preview tags are the only markup allowed to name the
+   published first-party URL. Each must appear exactly once and is removed by
+   exact match before the scan, so every other reference still fails it. */
+const SOCIAL_CARD_TAGS = [
+  '<meta property="og:url" content="https://aariv.xyz/spectralflow/">',
+  '<meta property="og:image" content="https://aariv.xyz/spectralflow/docs/og-preview.png">',
+  '<meta name="twitter:image" content="https://aariv.xyz/spectralflow/docs/og-preview.png">'
+];
+
+function externalRefs(text) {
+  return (text.match(/https?:\/\/[^\s'"<>)]+/g) || []).filter(u => u !== 'http://www.w3.org/2000/svg');
+}
+
+function withoutSocialCardTags(html) {
+  let rest = html;
+  for (const tag of SOCIAL_CARD_TAGS) {
+    assert.equal(html.split(tag).length - 1, 1, `${tag} must appear exactly once`);
+    rest = rest.replace(tag, '');
+  }
+  return rest;
+}
+
 test('only local assets load: no external network references in shipped sources', () => {
   for (const file of ['index.html', 'app.js', 'cfd.js', 'spectral-lab.js', 'spectral-app.js', 'style.css']) {
-    const text = fs.readFileSync(path.join(HERE, file), 'utf8');
-    const refs = text.match(/https?:\/\/[^\s'"<>)]+/g) || [];
-    const external = refs.filter(u => u !== 'http://www.w3.org/2000/svg');
-    assert.deepEqual(external, [], `${file} references ${external.join(', ')}`);
+    const source = fs.readFileSync(path.join(HERE, file), 'utf8');
+    const refs = externalRefs(file === 'index.html' ? withoutSocialCardTags(source) : source);
+    assert.deepEqual(refs, [], `${file} references ${refs.join(', ')}`);
   }
+});
+
+test('the social card exemption is exact: any other external URL still fails the fence', () => {
+  const html = fs.readFileSync(path.join(HERE, 'index.html'), 'utf8');
+  assert.deepEqual(externalRefs(withoutSocialCardTags(html)), []);
+  for (const planted of [
+    '<meta property="og:image" content="https://example.com/card.png">',
+    '<meta property="og:image:secure_url" content="https://aariv.xyz/spectralflow/docs/og-preview.png">',
+    '<link rel="stylesheet" href="https://aariv.xyz/spectralflow/style.css">',
+    '<a href="https://aariv.xyz/spectralflow/">wind tunnel</a>',
+    '<meta name="description" content="Live at https://aariv.xyz/spectralflow/">'
+  ]) {
+    const tainted = html.replace('</head>', `  ${planted}\n</head>`);
+    assert.notDeepEqual(externalRefs(withoutSocialCardTags(tainted)), [], planted);
+  }
+});
+
+test('the social preview is a 1200x630 PNG wired to the canonical URL', () => {
+  const html = fs.readFileSync(path.join(HERE, 'index.html'), 'utf8');
+  assert.ok(html.includes('<meta name="twitter:card" content="summary_large_image">'));
+  assert.match(html, /<meta property="og:title" content="[^"]+">/);
+  assert.match(html, /<meta property="og:description" content="[^"]+">/);
+  const png = fs.readFileSync(path.join(HERE, 'docs/og-preview.png'));
+  assert.equal(png.subarray(0, 8).toString('latin1'), '\x89PNG\r\n\x1a\n');
+  assert.equal(png.toString('latin1', 12, 16), 'IHDR');
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
 });
 
 test('no console logging or debugger statements remain in shipped scripts', () => {
