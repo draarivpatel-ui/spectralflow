@@ -4,6 +4,22 @@
 
 [Open the laboratory](https://aariv.xyz/spectralflow/). All browser assets are local. There are no runtime dependencies, build steps, accounts or network requests. Open `index.html` directly from disk or publish the directory on a static host.
 
+## Demo, video and screenshots
+
+- Canonical live demo: [https://aariv.xyz/spectralflow/](https://aariv.xyz/spectralflow/)
+- Recorded walkthrough: [watch the demo video](https://youtu.be/qk3krCO3OjU) (source link kept in `video/VIDEO_URL.txt`)
+- Devpost submission story: [DEVPOST_SUBMISSION.md](DEVPOST_SUBMISSION.md)
+
+![SpectralFlow wind tunnel pressure view](docs/instructables-shots/01-hero-pressure-view.png)
+
+![SpectralFlow telemetry strip](docs/instructables-shots/02-telemetry-strip.png)
+
+![SpectralFlow spectral analysis lab](docs/instructables-shots/03-spectral-lab.png)
+
+![SpectralFlow in-page self-test](docs/instructables-shots/04-in-page-self-test.png)
+
+![SpectralFlow mobile layout](docs/instructables-shots/05-mobile-view.png)
+
 ## Four experiments to try immediately
 
 | Experiment | Inspect |
@@ -105,4 +121,8 @@ A telemetry-only JSON export can omit populations or heavy fields. Only a comple
 
 This is a two-dimensional, coarse-grid, low-Mach educational solver. The staircase solid boundary, simple outlet, startup transient and finite tunnel affect coefficients. A force trajectory at one operating condition is not an angle-of-attack polar. Mesh refinement, convergence studies, improved collision/outlet treatment and validated reference benchmarks are the next engineering steps before quantitative design use.
 
-MIT. See [LICENSE](LICENSE). Submission copy is in [DEVPOST_UPGRADE.md](DEVPOST_UPGRADE.md).
+## AI-assistance disclosure
+
+AI coding assistance was used in the project workflow for implementation review, debugging support, test design and documentation editing. The numerical behavior, test counts and final claims in this repository are grounded in the deterministic automated suite described above.
+
+MIT. See [LICENSE](LICENSE). Submission copy is in [DEVPOST_SUBMISSION.md](DEVPOST_SUBMISSION.md), with the longer technical writeup in [DEVPOST_UPGRADE.md](DEVPOST_UPGRADE.md).

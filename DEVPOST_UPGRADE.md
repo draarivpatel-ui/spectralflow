@@ -80,4 +80,4 @@ Grid refinement and convergence studies, improved collision and outlet models, r
 
 ## Judge demo
 
-Open [SpectralFlow](https://aariv.me/spectralflow/), choose **Accelerate a fluid**, and move the probe from inlet to throat. Choose **Make lift visible** and compare the Cp integral with the link-force history. Save a checkpoint, advance the solver and restore the saved file to return to the same numerical state.
+Open [SpectralFlow](https://aariv.xyz/spectralflow/), choose **Accelerate a fluid**, and move the probe from inlet to throat. Choose **Make lift visible** and compare the Cp integral with the link-force history. Save a checkpoint, advance the solver and restore the saved file to return to the same numerical state.

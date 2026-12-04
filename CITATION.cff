@@ -8,7 +8,7 @@ abstract: >-
 type: software
 license: MIT
 repository-code: "https://github.com/draarivpatel-ui/spectralflow"
-url: "https://aariv.me/spectralflow/"
+url: "https://aariv.xyz/spectralflow/"
 keywords:
   - lattice-boltzmann
   - cfd
@@ -28,7 +28,7 @@ preferred-citation:
   version: "2.0.0"
   date-released: "2026-11-15"
   license: MIT
-  url: "https://aariv.me/spectralflow/"
+  url: "https://aariv.xyz/spectralflow/"
   authors:
     - family-names: "Patel"
       given-names: "Aariv"
